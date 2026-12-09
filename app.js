@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const A = window.Almanac;
-  const VERSION = "1.1.0";
+  const VERSION = "1.2.0";
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const store = {
@@ -233,7 +233,7 @@
         ${d.basis.map(b => `<tr><td>${esc(b.label)}<span class="note">${esc(b.note)}</span></td><td class="${b.pts > 0 ? "p" : b.pts < 0 ? "n" : "z"}">${b.pts > 0 ? "+" : ""}${b.pts}</td></tr>`).join("")}
         <tr><td><b>總分（5–98）</b></td><td class="lv-${d.level}">${d.score}・${d.level}</td></tr>
       </tbody></table>
-      <p class="hint">依值神黃黑道、十二建星、二十八宿與吉神凶煞綜合評分：75 以上大吉、60 以上吉、45 以上平、30 以上小凶，以下為凶。</p>
+      <p class="hint">以通書宜忌為主（宜事越多、尤其嫁娶動土入宅等大事，分數越高），再參考值神黃黑道、十二建星、二十八宿與重大神煞：75 以上大吉、60 以上吉、45 以上平、30 以上小凶，以下為凶。</p>
     </div>`;
     $("#tab-day").innerHTML = html;
   }
@@ -448,7 +448,7 @@
         <p class="small muted">・節氣、朔日以天文演算法計算（台灣時間），農曆依「冬至在十一月、無中氣置閏」規則排定。<br>
         ・年柱以立春換年、月柱以節氣換月、時辰採子初換日（23:00 起屬次日）。<br>
         ・宜忌、時辰宜忌與吉神凶煞依《協紀辨方書》月日表（多數萬年曆、黃曆 App 採用的通用版本）；楊公忌、月忌、三娘煞、受死、歲破、四離四絕為台灣民間通書另載，另行標示。<br>
-        ・吉凶分數綜合值神黃黑道、十二建星、二十八宿與吉神凶煞，為本 App 的參考評分。<br>
+        ・吉凶分數以通書宜忌為主，再參考值神黃黑道、十二建星、二十八宿與重大神煞，為本 App 的參考評分。<br>
         ・各家通書流派不一，宜忌細節可能略有差異；婚嫁、動土、安葬等大事，建議再請教專業擇日老師配合八字擇吉。</p>
         <p class="small muted">版本 ${VERSION}</p></div>`);
     $("#setFs").onclick = e => { const b = e.target.closest("button"); if (!b) return; state.fs = b.dataset.fs; store.set("fs", state.fs); applyFs(); $("#setFs").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); };

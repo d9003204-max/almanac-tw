@@ -54,6 +54,12 @@ eq("2026-12-07 宜", t7.yi.map(x => x.name).join("、"), "祭祀、修飾垣牆"
 eq("2026-12-07 餘事勿取", t7.yuShi, true);
 eq("2026-12-07 忌諸事不宜", t7.jiAll, true);
 
+// 評分以宜忌為主：宜多忌少的日子不應評為凶
+const d11 = A.day(2026, 12, 11);
+eq("2026-12-11 宜 14 項評分", d11.score >= 60, true);
+const d427 = A.day(2027, 4, 27);
+eq("2027-04-27 資料表夾雜諸事不宜不視為諸事不宜", d427.allBad, false);
+
 console.log(`通過 ${pass} 項，失敗 ${fail.length} 項`);
 fail.forEach(f => console.log("  ✗ " + f));
 process.exit(fail.length ? 1 : 0);

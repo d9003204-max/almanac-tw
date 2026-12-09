@@ -473,7 +473,9 @@
 
     // 宜忌（協紀辨方書）
     const xj = xiejiDay(p.month, p.day);
-    const allBad = xj.yi.includes("諸事不宜");
+    // 資料表少數組合在長串宜事中夾有「諸事不宜」（原始資料編碼錯誤），宜事多於兩項時略過
+    const realYi = xj.yi.filter(a => !NOTE_ACTS.includes(a));
+    const allBad = xj.yi.includes("諸事不宜") && realYi.length <= 2;
     const yuShi = xj.yi.includes("餘事勿取");
     const yi = xj.yi.filter(a => !NOTE_ACTS.includes(a)).map(actItem);
     const ji = xj.ji.filter(a => !NOTE_ACTS.includes(a)).map(actItem);
@@ -486,22 +488,28 @@
     const goods = sh.goods.map(n => ({ name: n, desc: GOD_DESC[n] || "《協紀辨方書》所載吉神。" }));
     const bads = sh.bads.map(n => ({ name: n, desc: GOD_DESC[n] || "《協紀辨方書》所載凶神。" })).concat(folk.filter(f => !sh.bads.includes(f.name)));
 
-    // 評分
+    // 評分：以《協紀辨方書》宜忌為主（已綜合當日神煞），值神、建星、星宿、重大神煞為輔
     const basis = [];
     const add = (label, pts, note) => basis.push({ label, pts, note });
-    add(ts + (huang ? "（黃道）" : "（黑道）"), huang ? 12 : -12, TIANSHEN_DESC[ts]);
-    add(jc + "日", { 成: 10, 開: 10, 除: 6, 定: 6, 執: 6, 危: 4, 建: 0, 滿: 2, 平: 0, 收: 2, 閉: -6, 破: -25 }[jc], JIANCHU_DESC[jc]);
-    add(xiu[0] + "宿（" + (xiu[3] ? "吉" : "凶") + "）", xiu[3] ? 5 : -5, xiu[4]);
-    goods.forEach(gd => { if (GOD_PTS[gd.name]) add(gd.name, GOD_PTS[gd.name], gd.desc); });
-    const mild = ["月煞", "劫煞", "災煞", "月刑", "月厭", "厭對", "天火", "地火", "大時", "大敗", "天吏", "致死", "河魁", "天罡", "死神", "五虛", "九空", "天賊", "遊禍", "月害", "大煞", "土符", "土府", "四擊", "八專", "咸池"];
-    bads.forEach(bd => {
-      const pts = GOD_PTS[bd.name]; if (!pts) return;
-      const sup = hasDe && mild.includes(bd.name);
-      bd.suppressed = sup;
-      add(bd.name + (bd.folk ? "（民間）" : "") + (sup ? "（德神可制）" : ""), sup ? 0 : pts, bd.desc);
-    });
+    const MAJOR = ["嫁娶", "納采", "訂盟", "入宅", "移徙", "開市", "立券交易", "交易", "立券", "動土", "起基動土", "修造", "上樑", "出行", "安葬", "破土", "安床", "赴任"];
+    const majorYi = yi.filter(x => MAJOR.includes(x.name)).map(x => x.name);
+    const majorJi = ji.filter(x => MAJOR.includes(x.name)).map(x => x.name);
+    if (yi.length) add(`宜 ${yi.length} 項`, Math.min(30, Math.round(majorYi.length * 3 + (yi.length - majorYi.length) * 1.5)),
+      majorYi.length ? `含大事：${majorYi.join("、")}` : "以日常事項為主");
+    if (ji.length) add(`忌 ${ji.length} 項`, -Math.min(25, Math.round(majorJi.length * 2.5 + (ji.length - majorJi.length))),
+      majorJi.length ? `含大事：${majorJi.join("、")}` : "以日常事項為主");
+    if (allBad) add("諸事不宜", -15, "通書載本日諸事不宜。");
+    else if (jiAll) add("其餘諸事不宜", -8, "通書載本日只宜少數事項，其餘諸事不宜。");
+    else if (yuShi) add("餘事勿取", -3, "除所列宜事外，其餘事項不宜。");
+    add(ts + (huang ? "（黃道）" : "（黑道）"), huang ? 6 : -6, TIANSHEN_DESC[ts]);
+    add(jc + "日", { 成: 4, 開: 4, 除: 2, 定: 2, 執: 2, 危: 1, 建: 0, 滿: 1, 平: 0, 收: 1, 閉: -3, 破: -10 }[jc], JIANCHU_DESC[jc]);
+    add(xiu[0] + "宿（" + (xiu[3] ? "吉" : "凶") + "）", xiu[3] ? 2 : -2, xiu[4]);
+    const BIG = { 天德: 4, 月德: 4, 天赦: 4, 天願: 2, 四廢: -8, 歲破: -8, 受死: -6, 楊公忌: -6, 往亡: -3, 月忌: -3, 三娘煞: -1, 四離: -10, 四絕: -10 };
+    goods.forEach(gd => { if (BIG[gd.name]) add(gd.name, BIG[gd.name], gd.desc); });
+    bads.forEach(bd => { if (BIG[bd.name]) add(bd.name + (bd.folk ? "（民間）" : ""), BIG[bd.name], bd.desc); });
     let score = 50 + basis.reduce((s, b) => s + b.pts, 0);
-    if (allBad) score = Math.min(score, 35);
+    if (allBad) score = Math.min(score, 30);
+    else if (jiAll) score = Math.min(score, 42);
     score = Math.max(5, Math.min(98, Math.round(score)));
     const level = score >= 75 ? "大吉" : score >= 60 ? "吉" : score >= 45 ? "平" : score >= 30 ? "小凶" : "凶";
 
@@ -613,7 +621,7 @@
 
   const API = {
     day, hours, month, pick, relation, jdn, fromJdn, lunarOf, solarOfLunar, termsOf, gzName,
-    GAN, ZHI, SX, ACTS, PICK_ALIAS, JIANCHU_DESC, TIANSHEN_DESC, LDAY, LMONTH, version: "1.1.0"
+    GAN, ZHI, SX, ACTS, PICK_ALIAS, JIANCHU_DESC, TIANSHEN_DESC, LDAY, LMONTH, version: "1.2.0"
   };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   else root.Almanac = API;
